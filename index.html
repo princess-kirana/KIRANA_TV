@@ -15,7 +15,7 @@ nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);p
 <header>📺 KIRANA TV PREMIUM</header><div id="off" class="row" hidden>📴 Offline. Menu tetap bisa dipakai, tetapi siaran TV memerlukan internet.</div>
 <main id="m"></main>
 <section id="pl" hidden><div class="row"><button id="back">⬅ Tutup</button><button id="fav">♡ Favorit</button></div><h2 id="nm"></h2><video id="v" playsinline controls></video><p id="st" role="status"></p>
-<div class="row"><button class="go" data-a="play">▶ Play</button><button data-a="pause">⏸ Pause</button><button data-a="stop">⏹ Stop</button><button data-a="mute">🔇 Mute</button><button data-a="fs">⛶ Layar penuh</button><button data-a="pip" id="pip">🗗 PiP</button><button data-a="retry">🔄 Coba lagi</button></div>
+<div class="row"><button class="go" data-a="play">▶ Play</button><button data-a="pause">⏸ Pause</button><button data-a="stop">⏹ Stop</button><button data-a="mute">🔇 Mute</button><button data-a="fs">⛶ Layar penuh</button><button data-a="pip" id="pip">⧉ PiP</button><button data-a="retry">🔄 Coba lagi</button></div>
 <label>Volume <input type="range" id="vol" min="0" max="1" step=".05"></label><label>😴 Timer tidur <select id="tm"></select></label><p id="left"></p><p>🗓 Jadwal acara (EPG) belum tersedia.</p></section>
 <nav id="nv"></nav>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.min.js"></script>
@@ -40,10 +40,10 @@ for(let s of (await r.text()).split('\n')){s=s.trim();if(s.startsWith('#EXTINF')
 list=clean(out);if(!list.length)throw 0;set('list',list);msg=''}catch{msg='Gagal memuat direktori. Periksa internet lalu tekan Muat ulang.'}draw()}
 function play(c){stop();cur=c;$('#pl').hidden=false;$('#nm').textContent=c.n;favUI();v.volume=cfg.vol;
 if(!navigator.onLine)return say('Offline: siaran memerlukan internet.');say('⏳ Menghubungkan…');
-if(/\.m3u8(\?|$)/i.test(c.u)&&!v.canPlayType('application/vnd.apple.mpegurl')){if(!window.Hls||!Hls.isSupported())return say('Browser ini belum bisa memutar HLS.');hls=new Hls();hls.on(Hls.Events.ERROR,(e,d)=>{if(d.fatal){hls.destroy();hls=null;fail()}});hls.loadSource(c.u);hls.attachMedia(v)}else v.src=c.u;
+if(/\.m3u8(\?|$)/i.test(c.u)&&window.Hls&&Hls.isSupported()){hls=new Hls();hls.on(Hls.Events.ERROR,(e,d)=>{if(d.fatal){hls.destroy();hls=null;if(v.canPlayType('application/vnd.apple.mpegurl')){v.src=c.u;v.play().catch(()=>{})}else fail()}});hls.loadSource(c.u);hls.attachMedia(v)}else v.src=c.u;
 if(cfg.auto)v.play().catch(()=>say('Tekan ▶ Play untuk mulai.'))}
 function stop(){if(hls){hls.destroy();hls=null}v.pause();v.removeAttribute('src');v.load()}
-const say=t=>$('#st').textContent=t,fail=()=>cur&&say('❌ Gagal diputar. Channel mungkin mati, dibatasi wilayah, atau formatnya tidak didukung. Coba lagi.');
+const say=t=>$('#st').textContent=t,fail=()=>cur&&say('❌ Gagal diputar. Channel mungkin mati, dibatasi wilayah, atau formatnya tidak didukung. Coba lagi.'+(cur.u.startsWith('http:')?' Alamat http ini bisa diblokir browser.':''));
 v.onerror=()=>v.getAttribute('src')&&fail();v.onwaiting=()=>say('⏳ Buffering…');v.onpause=()=>say('Dijeda / berhenti');
 v.onplaying=()=>{say('🟢 Tersambung, sedang diputar');if(cur){his=[{...cur,t:Date.now()},...his.filter(x=>x.u!=cur.u)].slice(0,30);set('his',his)}};
 const isF=c=>fav.some(x=>x.u==c.u),favUI=()=>$('#fav').textContent=isF(cur)?'❤️ Hapus favorit':'♡ Favorit';
