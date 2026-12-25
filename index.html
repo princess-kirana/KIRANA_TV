@@ -12,10 +12,10 @@ input,select{width:100%;margin:4px 0}.row{display:flex;flex-wrap:wrap;gap:8px;ma
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);padding:5px;z-index:2}nav button{flex:1;border:0;padding:4px;font-size:11px}nav b{display:block;font-size:22px}
 #pl{position:fixed;inset:0;background:var(--bg);overflow:auto;padding:12px;z-index:3}[hidden]{display:none!important}video{width:100%;max-height:60vh;background:#000;border-radius:18px}h2{font-size:18px;color:var(--p)}
 </style></head><body>
-<header>📺 KIRANA TV PREMIUM</header><div id="off" class="row" hidden>📴 Offline. Menu tetap bisa dipakai, tetapi siaran TV memerlukan internet.</div>
+<header>📺 KIRANA TV PREMIUM v03</header><div id="off" class="row" hidden>📴 Offline. Menu tetap bisa dipakai, tetapi siaran TV memerlukan internet.</div>
 <main id="m"></main>
 <section id="pl" hidden><div class="row"><button id="back">⬅ Tutup</button><button id="fav">♡ Favorit</button></div><h2 id="nm"></h2><video id="v" playsinline controls></video><p id="st" role="status"></p>
-<div class="row"><button class="go" data-a="play">▶ Play</button><button data-a="pause">⏸ Pause</button><button data-a="stop">⏹ Stop</button><button data-a="mute">🔇 Mute</button><button data-a="fs">⛶ Layar penuh</button><button data-a="pip" id="pip">⧉ PiP</button><button data-a="retry">🔄 Coba lagi</button></div>
+<div class="row"><button class="go" data-a="play">▶ Play</button><button data-a="pause">⏸ Pause</button><button data-a="stop">⏹ Stop</button><button data-a="mute">🔇 Mute</button><button data-a="fs">⛶ Layar penuh</button><button data-a="pip" id="pip">⧉ PiP</button><button data-a="retry">🔄 Coba lagi</button><button data-a="tes">🧪 Tes pemutar</button></div>
 <label>Volume <input type="range" id="vol" min="0" max="1" step=".05"></label><label>😴 Timer tidur <select id="tm"></select></label><p id="left"></p><p>🗓 Jadwal acara (EPG) belum tersedia.</p></section>
 <nav id="nv"></nav>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.min.js"></script>
@@ -38,18 +38,18 @@ const all=()=>[...own,...list];
 async function load(){msg='⏳ Memuat direktori channel…';draw();try{const r=await fetch(SRC);if(!r.ok)throw 0;const out=[];let c;
 for(let s of (await r.text()).split('\n')){s=s.trim();if(s.startsWith('#EXTINF')){const g=k=>(s.match(new RegExp(k+'="([^"]*)"'))||[])[1];const n=s.slice(s.lastIndexOf(',')+1);c={n,co:g('group-title'),k:guess(n),l:g('tvg-logo')}}else if(c&&s&&s[0]!='#'){if(!/youtube|youtu\.be|twitch|dailymotion/i.test(s))out.push({...c,u:s});c=null}}
 list=clean(out);if(!list.length)throw 0;set('list',list);msg=''}catch{msg='Gagal memuat direktori. Periksa internet lalu tekan Muat ulang.'}draw()}
-function play(c){stop();cur=c;$('#pl').hidden=false;$('#nm').textContent=c.n;favUI();v.volume=cfg.vol;
+let why='';function play(c){why='';stop();cur=c;$('#pl').hidden=false;$('#nm').textContent=c.n;favUI();v.volume=cfg.vol;
 if(!navigator.onLine)return say('Offline: siaran memerlukan internet.');say('⏳ Menghubungkan…');
-if(/\.m3u8(\?|$)/i.test(c.u)&&window.Hls&&Hls.isSupported()){hls=new Hls();hls.on(Hls.Events.ERROR,(e,d)=>{if(d.fatal){hls.destroy();hls=null;if(v.canPlayType('application/vnd.apple.mpegurl')){v.src=c.u;v.play().catch(()=>{})}else fail()}});hls.loadSource(c.u);hls.attachMedia(v)}else v.src=c.u;
+if(/\.m3u8(\?|$)/i.test(c.u)&&window.Hls&&Hls.isSupported()){hls=new Hls();hls.on(Hls.Events.ERROR,(e,d)=>{if(d.fatal){why=d.details+(d.response?.code?' '+d.response.code:'');hls.destroy();hls=null;if(v.canPlayType('application/vnd.apple.mpegurl')){v.src=c.u;v.play().catch(()=>{})}else fail()}});hls.loadSource(c.u);hls.attachMedia(v)}else v.src=c.u;
 if(cfg.auto)v.play().catch(()=>say('Tekan ▶ Play untuk mulai.'))}
 function stop(){if(hls){hls.destroy();hls=null}v.pause();v.removeAttribute('src');v.load()}
-const say=t=>$('#st').textContent=t,fail=()=>cur&&say('❌ Gagal diputar. Channel mungkin mati, dibatasi wilayah, atau formatnya tidak didukung. Coba lagi.'+(cur.u.startsWith('http:')?' Alamat http ini bisa diblokir browser.':''));
+const say=t=>$('#st').textContent=t,fail=()=>cur&&say('❌ Gagal diputar. Channel mungkin mati, dibatasi wilayah, atau formatnya tidak didukung. Coba lagi.'+(cur.u.startsWith('http:')?' Alamat http ini bisa diblokir browser.':'')+' Kode: '+[why,v.error&&'video '+v.error.code].filter(Boolean).join(', '));
 v.onerror=()=>v.getAttribute('src')&&fail();v.onwaiting=()=>say('⏳ Buffering…');v.onpause=()=>say('Dijeda / berhenti');
 v.onplaying=()=>{say('🟢 Tersambung, sedang diputar');if(cur){his=[{...cur,t:Date.now()},...his.filter(x=>x.u!=cur.u)].slice(0,30);set('his',his)}};
 const isF=c=>fav.some(x=>x.u==c.u),favUI=()=>$('#fav').textContent=isF(cur)?'❤️ Hapus favorit':'♡ Favorit';
 const toggle=c=>{fav=isF(c)?fav.filter(x=>x.u!=c.u):[...fav,c];set('fav',fav)};
 $('#fav').onclick=()=>{toggle(cur);favUI()};$('#back').onclick=()=>{stop();cur=null;$('#pl').hidden=true;draw()};
-const act={play:()=>v.getAttribute('src')||hls?v.play().catch(fail):play(cur),pause:()=>v.pause(),stop:()=>{stop();say('Dihentikan')},mute:()=>{v.muted=!v.muted;say(v.muted?'Suara dibisukan':'Suara aktif')},retry:()=>play(cur),
+const act={play:()=>v.getAttribute('src')||hls?v.play().catch(fail):play(cur),pause:()=>v.pause(),stop:()=>{stop();say('Dihentikan')},mute:()=>{v.muted=!v.muted;say(v.muted?'Suara dibisukan':'Suara aktif')},retry:()=>play(cur),tes:()=>play({n:'Video tes (bukan siaran TV)',u:'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8',co:'Tes',k:'Nasional',l:''}),
 fs:()=>(v.requestFullscreen?.()||v.webkitEnterFullscreen?.()),pip:()=>v.requestPictureInPicture().catch(()=>say('PiP belum bisa dipakai.'))};
 document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>act[b.dataset.a]());$('#pip').hidden=!document.pictureInPictureEnabled;
 $('#vol').value=cfg.vol;$('#vol').oninput=e=>{v.volume=cfg.vol=+e.target.value;set('cfg',cfg)};
@@ -77,7 +77,7 @@ P.rel=()=>[H('TV Religi'),E('p',{textContent:'Direktori bawaan tidak memuat chan
 P.fav=()=>[H('Favorit'),chips(['nama','terbaru'],sort,x=>sort=x),grid(sort=='nama'?[...fav].sort((a,b)=>a.n.localeCompare(b.n)):[...fav].reverse())];
 P.cari=()=>[H('Pencarian'),...find()];
 P.his=()=>[H('Riwayat'),B('🗑 Hapus riwayat',()=>{his=[];set('his',his);draw()}),grid(his)];
-P.set=()=>[H('Pengaturan'),R(B(cfg.dark?'☀️ Tema terang':'🌙 Tema gelap',()=>{cfg.dark=!cfg.dark;set('cfg',cfg);draw()}),B('Putar otomatis: '+(cfg.auto?'ya':'tidak'),()=>{cfg.auto=!cfg.auto;set('cfg',cfg);draw()}),B('🔄 Muat ulang channel',load),B('💾 Backup',backup)),E('label',{},'Restore dari file JSON',E('input',{type:'file',accept:'.json',onchange:restore})),E('p',{textContent:'Volume dan timer tidur ada di halaman pemutar.'}),form(),H('Tentang'),E('p',{textContent:'KIRANA TV PREMIUM. Dibuat oleh KIRANA CANTIK. Versi 01.'}),E('p',{textContent:'Aplikasi ini boleh digunakan, dibagikan, dan dikembangkan oleh siapa saja. Semoga bermanfaat dan menghibur banyak orang.'}),R(B('📤 Bagikan aplikasi',share),B('💌 Kritik dan saran',()=>mail('Kritik dan saran KIRANA TV')),B('📞 Hubungi pembuat',()=>mail('Halo Kirana')),B('♻️ Reset data',()=>{if(confirm('Hapus semua data?')){Object.keys(localStorage).filter(k=>k.startsWith('ktv_')).forEach(k=>localStorage.removeItem(k));location.reload()}}))];
+P.set=()=>[H('Pengaturan'),R(B(cfg.dark?'☀️ Tema terang':'🌙 Tema gelap',()=>{cfg.dark=!cfg.dark;set('cfg',cfg);draw()}),B('Putar otomatis: '+(cfg.auto?'ya':'tidak'),()=>{cfg.auto=!cfg.auto;set('cfg',cfg);draw()}),B('🔄 Muat ulang channel',load),B('💾 Backup',backup)),E('label',{},'Restore dari file JSON',E('input',{type:'file',accept:'.json',onchange:restore})),E('p',{textContent:'Volume dan timer tidur ada di halaman pemutar.'}),form(),H('Tentang'),E('p',{textContent:'KIRANA TV PREMIUM. Dibuat oleh KIRANA CANTIK. Versi 03.'}),E('p',{textContent:'Aplikasi ini boleh digunakan, dibagikan, dan dikembangkan oleh siapa saja. Semoga bermanfaat dan menghibur banyak orang.'}),R(B('📤 Bagikan aplikasi',share),B('💌 Kritik dan saran',()=>mail('Kritik dan saran KIRANA TV')),B('📞 Hubungi pembuat',()=>mail('Halo Kirana')),B('♻️ Reset data',()=>{if(confirm('Hapus semua data?')){Object.keys(localStorage).filter(k=>k.startsWith('ktv_')).forEach(k=>localStorage.removeItem(k));location.reload()}}))];
 $('#m').replaceChildren(E('p',{textContent:msg}),...P[page]());
 $('#nv').replaceChildren(...[['home','🏠','Beranda'],['id','📺','Indonesia'],['dunia','🌍','Dunia'],['fav','❤️','Favorit'],['set','⚙️','Atur']].map(([p,i,t])=>E('button',{onclick:()=>go(p),className:p==page?'on':''},E('b',{textContent:i}),t)))}
 const net=()=>$('#off').hidden=navigator.onLine;addEventListener('online',net);addEventListener('offline',net);net();draw();if(navigator.onLine)load();
